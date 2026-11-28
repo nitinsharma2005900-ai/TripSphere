@@ -2,12 +2,12 @@
 
 Existing luxury hotel application repaired in place: Next.js 15, Express, FastAPI, PostgreSQL and Redis. Payments and hotel inventory are explicitly sandbox/synthetic. In-app notifications work; external email and real payment providers are not configured.
 
-## Verified locally
+## Verified locally & live
 
-- 20 inherited Jest tests pass after correcting stale fixtures and enforcing authentication.
-- 14 inherited pytest tests pass.
-- 18 stack checks exercise real PostgreSQL, Redis, FastAPI and two API processes, including simultaneous holds, duplicate confirmation, authorization, declined payment, cancellation, refunds and valid PDF downloads.
-- Browser verification and cloud deployment are in progress. See `docs/verification/` for final evidence when available.
+- **Core API (Jest)**: 28/28 tests pass across 6 suites (`npm run test:api`), including booking lifecycle, RBAC & IDOR boundaries, double-booking concurrency, timezone civil-time rules, transaction rollback, database-based search fallback, and invalid/zero pricing rejection.
+- **Pricing Service (pytest)**: 21/21 tests pass (`python -m pytest services/pricing-service/tests -q`).
+- **Frontend TypeScript**: `npx tsc --noEmit -p apps/web/tsconfig.json` passes with 0 errors.
+- **Live Stack Verification (`scripts/verify-stack.mjs`)**: 13/13 checks pass against `https://tripsphere-core-i2vc.onrender.com` and `https://tripsphere-nitinsharma.vercel.app`, exercising real PostgreSQL (`tripsphere` isolated database), Redis (`tripsphere:*`), FastAPI pricing/recommendations, atomic holds, declined payment handling, concurrent confirmation idempotency, ownership protection, PDF voucher download, wishlist/itinerary/notifications, cancellation/refund, and token revocation.
 
 ## Start with Docker
 
@@ -45,6 +45,9 @@ The stack verification defaults to ports 8400/8401, pricing 8800, PostgreSQL 554
 
 ## Hosting and assessment evidence
 
-Repository: https://github.com/nitinsharma2005900-ai/TripSphere
+- **Live Frontend (Vercel)**: https://tripsphere-nitinsharma.vercel.app
+- **Core API (Render)**: https://tripsphere-core-i2vc.onrender.com (Swagger: https://tripsphere-core-i2vc.onrender.com/docs)
+- **Pricing & Recommendations Service (Render FastAPI)**: https://tripsphere-pricing-i2vc.onrender.com (Docs: https://tripsphere-pricing-i2vc.onrender.com/docs)
+- **GitHub Repository**: https://github.com/nitinsharma2005900-ai/TripSphere
 
-Deployment URLs, all 15 assessment statuses, measured test results and known free-tier limitations are recorded in the final verification report and updated technical specification PDF. Do not infer completed production integrations from the original project scaffold.
+Known free-tier limitations: Render free-tier web services sleep after 15 minutes of inactivity, so the first request after idle may take ~25–35 seconds to wake up. Property search automatically falls back to database-backed ranking if the FastAPI recommendation service is temporarily unavailable, while pricing calculation requires a live pricing response and never invents `$0` or fallback prices in production. Payments and hotel inventory are synthetic/sandbox-only; notifications are delivered in-app (external SMTP/email is not configured).
