@@ -31,7 +31,23 @@ export class DatabaseService {
       if (process.env.NODE_ENV === 'test' || process.env.DATABASE_MODE === 'memory') return;
       throw new Error('DATABASE_URL is required. Memory mode must be explicitly selected for development.');
     }
-    this.pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5,
+    let connectionString = process.env.DATABASE_URL;
+    if (process.env.DATABASE_NAME) {
+      // Shared free compute, isolated logical database. Never run TripSphere DDL
+      // against the provider's original database or modify its roles/tables.
+      const target = process.env.DATABASE_NAME;
+      if (!/^tripsphere(?:_[a-z0-9]+)?$/.test(target)) throw new Error('Invalid isolated TripSphere database name.');
+      const admin = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10000 });
+      try {
+        const found = await admin.query('SELECT 1 FROM pg_database WHERE datname=$1', [target]);
+        if (!found.rowCount) {
+          try { await admin.query(`CREATE DATABASE "${target}"`); }
+          catch (err: any) { if (err.code !== '42P04') throw err; }
+        }
+      } finally { await admin.end(); }
+      const url = new URL(connectionString); url.pathname = `/${target}`; connectionString = url.toString();
+    }
+    this.pool = new Pool({ connectionString, max: 5,
       connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000 });
     this.pool.on('error', err => console.error('[database]', err.message));
     await this.pool.query(readFileSync(join(__dirname, 'schema.sql'), 'utf8'));

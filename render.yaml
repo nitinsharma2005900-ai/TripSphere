@@ -1,0 +1,52 @@
+# Free services only. Existing FinCore datastores are references, never managed here.
+# PostgreSQL initialization creates the separate logical database "tripsphere".
+# Redis operations use only tripsphere:* keys. No shared tables/keys are changed.
+services:
+  - type: web
+    name: tripsphere-pricing
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r services/pricing-service/requirements.txt
+    startCommand: uvicorn app.main:app --app-dir services/pricing-service --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+  - type: web
+    name: tripsphere-core
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build --workspace=packages/shared-types && npm run build:api
+    startCommand: node services/core-api/dist/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fincore-demo-db
+          property: connectionString
+      - key: DATABASE_NAME
+        value: tripsphere
+      - key: REDIS_URL
+        fromService:
+          name: fincore-demo-redis
+          type: keyvalue
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SANDBOX_WEBHOOK_SECRET
+        generateValue: true
+      - key: SEED_PASSWORD
+        generateValue: true
+      - key: PRICING_SERVICE_URL
+        fromService:
+          name: tripsphere-pricing
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: CORS_ORIGINS
+        value: https://tripsphere-nitinsharma.vercel.app
