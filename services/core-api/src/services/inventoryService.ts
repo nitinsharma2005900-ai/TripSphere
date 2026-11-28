@@ -91,6 +91,7 @@ export class InventoryService {
   }) {
     stayDates(params.checkInDate, params.checkOutDate);
     if (!Number.isInteger(params.roomsCount) || params.roomsCount < 1 || params.roomsCount > 20) fail(400, 'Invalid room count.');
+    if (!Number.isFinite(params.quotedTotalAmount) || params.quotedTotalAmount <= 0) fail(400, 'Valid pricing is required to lock an inventory hold.', 'INVALID_PRICING');
     await this.cleanExpiredHolds();
     // 1. Check idempotency
     const existingHold = Array.from(db.mem.inventory_holds.values()).find(

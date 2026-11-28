@@ -558,8 +558,8 @@ export default function PropertyDetailPage() {
             {/* Price Breakdown Calculation */}
             <div className="space-y-2 text-xs text-gray-600 pt-2 border-t border-gray-100">
               <div className="flex justify-between">
-                <span>Room subtotal ({nights} night{nights > 1 ? 's' : ''})</span>
-                <span>{formatPrice(rawSubtotal)}</span>
+                <span>Room subtotal ({nights > 0 ? `${nights} night${nights > 1 ? 's' : ''}` : 'stay'})</span>
+                <span>{quote ? formatPrice(rawSubtotal) : (quoteError ? 'Unavailable' : 'Calculating...')}</span>
               </div>
               {planDiscountAmount > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
@@ -575,15 +575,15 @@ export default function PropertyDetailPage() {
               )}
               <div className="flex justify-between">
                 <span>Estimated taxes & fees (12%)</span>
-                <span>{formatPrice(estimatedTax)}</span>
+                <span>{quote ? formatPrice(estimatedTax) : (quoteError ? 'Unavailable' : '—')}</span>
               </div>
               <div className="flex justify-between">
                 <span>Concierge & service fee (5%)</span>
-                <span>{formatPrice(estimatedServiceFee)}</span>
+                <span>{quote ? formatPrice(estimatedServiceFee) : (quoteError ? 'Unavailable' : '—')}</span>
               </div>
               <div className="flex justify-between pt-2 border-t border-gray-100 text-sm font-bold text-forest-950">
                 <span>Total Due</span>
-                <span>{formatPrice(estimatedTotal)}</span>
+                <span>{quote && estimatedTotal > 0 ? formatPrice(estimatedTotal) : (quoteError ? 'Pricing unavailable' : 'Calculating...')}</span>
               </div>
             </div>
 
@@ -597,7 +597,7 @@ export default function PropertyDetailPage() {
             {/* Primary Action Button */}
             <button
               onClick={handleCreateHold}
-              disabled={isHolding || !selectedRoomId || !quote || availableRooms < roomsCount}
+              disabled={isHolding || !selectedRoomId || !quote || !(estimatedTotal > 0) || Boolean(quoteError) || availableRooms < roomsCount}
               className="w-full py-4 rounded-2xl bg-forest-900 hover:bg-forest-800 text-ivory-50 font-bold text-sm shadow-xl hover:shadow-2xl transition-all flex items-center justify-center space-x-2 disabled:opacity-50 cursor-pointer"
             >
               {isHolding ? (

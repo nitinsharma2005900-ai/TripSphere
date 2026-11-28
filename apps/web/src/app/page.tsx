@@ -118,7 +118,7 @@ export default function HomePage() {
           </h1>
 
           <p className="max-w-2xl mx-auto text-base sm:text-lg text-ivory-200/90 font-light leading-relaxed">
-            Reserve verified clifftop villas, Kyoto cedar ryokans, and alpine chalets with guaranteed real-time availability, 15-minute inventory holds, and dynamic seasonal pricing.
+            Explore clifftop villas, Kyoto cedar ryokans, and alpine chalets. Compare rooms, review clear prices, and try a complete sandbox booking.
           </p>
 
           {/* Luxury Search Engine Bar */}
@@ -210,7 +210,7 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center justify-center gap-6 pt-4 text-xs font-medium text-ivory-200">
             <span className="flex items-center space-x-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>PostgreSQL Concurrency Locking</span>
+              <span>Availability checked for your dates</span>
             </span>
             <span className="flex items-center space-x-2">
               <Clock className="w-4 h-4 text-amber-400" />
@@ -218,7 +218,7 @@ export default function HomePage() {
             </span>
             <span className="flex items-center space-x-2">
               <Sparkles className="w-4 h-4 text-emerald-400" />
-              <span>FastAPI Decimal Precision Pricing</span>
+              <span>Transparent nightly prices</span>
             </span>
           </div>
 
@@ -230,7 +230,7 @@ export default function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div className="text-xs font-bold uppercase tracking-widest text-forest-600 mb-2">
-              FastAPI Analytics & Discovery
+              Destination inspiration
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-forest-950">
               World-Renowned Sanctuaries
@@ -275,7 +275,7 @@ export default function HomePage() {
                 
                 <div className="absolute top-4 right-4 px-3 py-1 rounded-full glass-panel-dark text-xs font-semibold text-emerald-300 flex items-center space-x-1.5">
                   <TrendingUp className="w-3.5 h-3.5" />
-                  <span>Demand: {d.demand_index}%</span>
+                  <span>{d.total_properties} sample retreat{d.total_properties !== 1 ? 's' : ''}</span>
                 </div>
 
                 <div className="absolute bottom-6 left-6 right-6 text-white space-y-1.5">
@@ -386,10 +386,10 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-              Technical Excellence & Integrity
+              Every detail, thoughtfully considered
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl font-bold">
-              Built for Flawless Travel Operations
+              Your Next Escape, Beautifully Planned
             </h2>
             <p className="text-sm text-ivory-300 font-light leading-relaxed">
               TripSphere is engineered to solve hospitality’s toughest technical challenges: distributed inventory locking, date boundary concurrency, and sub-millisecond dynamic rate quotes.
@@ -401,9 +401,9 @@ export default function HomePage() {
               <div className="w-12 h-12 rounded-2xl bg-forest-800 flex items-center justify-center text-emerald-400">
                 <ShieldCheck className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-xl font-bold">PostgreSQL Concurrency Engine</h3>
+              <h3 className="font-serif text-xl font-bold">Live Room Availability</h3>
               <p className="text-xs text-ivory-300 leading-relaxed">
-                Utilizes transactional row locks (<code className="text-emerald-300">SELECT ... FOR UPDATE</code>) and strict range constraints to prevent simultaneous double-booking across date spans.
+                Check room options across every night of your stay before you reserve. Availability updates as reservations and holds change.
               </p>
             </div>
 
@@ -411,9 +411,9 @@ export default function HomePage() {
               <div className="w-12 h-12 rounded-2xl bg-forest-800 flex items-center justify-center text-amber-300">
                 <Clock className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-xl font-bold">15-Minute Atomic Holds</h3>
+              <h3 className="font-serif text-xl font-bold">Time to Make It Yours</h3>
               <p className="text-xs text-ivory-300 leading-relaxed">
-                Rooms are ephemerally locked during checkout with live countdown timers. Expired holds are automatically purged by asynchronous workers, instantly returning inventory.
+                Your selected room is held for 15 minutes while you complete checkout. A clear countdown shows when your hold ends.
               </p>
             </div>
 
@@ -421,9 +421,9 @@ export default function HomePage() {
               <div className="w-12 h-12 rounded-2xl bg-forest-800 flex items-center justify-center text-emerald-400">
                 <Sparkles className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-xl font-bold">FastAPI Pricing Microservice</h3>
+              <h3 className="font-serif text-xl font-bold">Every Price, Explained</h3>
               <p className="text-xs text-ivory-300 leading-relaxed">
-                Dedicated Python service calculating seasonal curves, occupancy multipliers, promo codes, and refund schedules using Python <code className="text-emerald-300">Decimal</code> currency precision.
+                Review nightly rates, applicable discounts, taxes, and service fees before you confirm. Your booking voucher preserves the agreed price.
               </p>
             </div>
           </div>

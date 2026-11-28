@@ -78,6 +78,11 @@ services:
         PRICING_UPSTREAM: http://pricing-service:8000
     restart: unless-stopped
     ports: ["3000:3000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     depends_on:
       core-api: {condition: service_healthy}
 volumes:

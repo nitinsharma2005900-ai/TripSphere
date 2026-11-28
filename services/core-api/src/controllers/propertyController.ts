@@ -77,26 +77,57 @@ export class PropertyController {
         result.sort((a, b) => b.guest_review_score - a.guest_review_score);
       }
 
-      if (sort === 'recommended' && process.env.NODE_ENV !== 'test') {
-        const payload = { destination: destination || null, sort_by: 'recommended', properties: result.map(p => ({
-          id: p.id, title: p.title, city: p.city, country: p.country, latitude: p.latitude, longitude: p.longitude,
-          star_rating: p.star_rating, guest_review_score: p.guest_review_score, review_count: p.review_count,
-          base_price_per_night: p.startingPrice.toFixed(2), category: p.category, amenities: p.amenities,
-          available_rooms: Array.from(db.mem.room_types.values()).filter(r => r.property_id === p.id).reduce((a,r) => a+r.total_rooms,0)
-        })) };
-        const response = await fetch(`${process.env.PRICING_SERVICE_URL || 'http://localhost:8000'}/api/v1/recommendations/search`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(10000)
-        });
-        if (!response.ok) fail(503, 'Recommendations are temporarily unavailable. Try sorting by price.');
-        const ranked = await response.json();
-        const byId = new Map(result.map(p => [p.id,p]));
-        result = ranked.map((r:any) => ({ ...byId.get(r.property.id)!, rankingScore: r.ranking_score }));
+      let recommendationSource = sort === 'recommended' ? 'database' : 'sort';
+      if (sort === 'recommended') {
+        const scoreFallback = (p: any) =>
+          (Number(p.guest_review_score) || 0) * 0.6 +
+          (Number(p.star_rating) || 0) * 0.2 +
+          (p.featured ? 1.5 : 0) +
+          Math.min(1, Math.log10((Number(p.review_count) || 0) + 1) / 3) +
+          (p.roomsCount > 0 ? 0.5 : 0);
+
+        if (process.env.NODE_ENV !== 'test' && result.length > 0) {
+          try {
+            const payload = { destination: destination || null, sort_by: 'recommended', properties: result.map(p => ({
+              id: p.id, title: p.title, city: p.city, country: p.country, latitude: p.latitude, longitude: p.longitude,
+              star_rating: p.star_rating, guest_review_score: p.guest_review_score, review_count: p.review_count,
+              base_price_per_night: p.startingPrice.toFixed(2), category: p.category, amenities: p.amenities,
+              available_rooms: Array.from(db.mem.room_types.values()).filter(r => r.property_id === p.id).reduce((a,r) => a+r.total_rooms,0)
+            })) };
+            const response = await fetch(`${process.env.PRICING_SERVICE_URL || 'http://localhost:8000'}/api/v1/recommendations/search`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(8000)
+            });
+            if (response.ok) {
+              const ranked = await response.json();
+              const byId = new Map(result.map(p => [p.id, p]));
+              const mapped = ranked
+                .map((r: any) => byId.get(r?.property?.id) ? ({ ...byId.get(r.property.id)!, rankingScore: r.ranking_score }) : null)
+                .filter(Boolean);
+              if (mapped.length > 0) {
+                result = mapped;
+                recommendationSource = 'fastapi';
+              } else {
+                result.sort((a, b) => scoreFallback(b) - scoreFallback(a));
+                recommendationSource = 'database_fallback';
+              }
+            } else {
+              result.sort((a, b) => scoreFallback(b) - scoreFallback(a));
+              recommendationSource = 'database_fallback';
+            }
+          } catch {
+            result.sort((a, b) => scoreFallback(b) - scoreFallback(a));
+            recommendationSource = 'database_fallback';
+          }
+        } else {
+          result.sort((a, b) => scoreFallback(b) - scoreFallback(a));
+        }
       }
       return res.json({
         success: true,
         data: result.slice((page-1)*limit, page*limit),
         meta: {
           total: result.length, page, limit,
+          recommendationSource,
           query: { destination, category, sort }
         }
       });

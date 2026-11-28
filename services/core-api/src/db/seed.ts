@@ -6,15 +6,13 @@ import { db } from './postgres';
 export async function seedDatabase() {
   const master = process.env.SEED_PASSWORD || randomBytes(48).toString('hex');
   const privatePassword = (role: string) => process.env.NODE_ENV === 'production' ? createHmac('sha256',master).update(role).digest('base64url') : master;
-  if (db.mem.properties.size) {
-    if (process.env.SYNC_SEED_PASSWORD === 'true') {
-      for (const user of db.mem.users.values()) {
-        if (['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333','44444444-4444-4444-8444-444444444444'].includes(user.id)) user.password_hash = await bcrypt.hash(privatePassword(user.role),10);
-      }
+  const alreadySeeded = db.mem.properties.size > 0;
+  if (alreadySeeded && process.env.SYNC_SEED_PASSWORD === 'true') {
+    for (const user of db.mem.users.values()) {
+      if (['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333','44444444-4444-4444-8444-444444444444'].includes(user.id)) user.password_hash = await bcrypt.hash(privatePassword(user.role),10);
     }
-    return;
   }
-  console.log('[Seed] Seeding initial TripSphere test and demo data...');
+  if (!alreadySeeded) console.log('[Seed] Seeding initial TripSphere test and demo data...');
   const salt = await bcrypt.genSalt(10);
   const passwordHash = await bcrypt.hash(process.env.NODE_ENV === 'test' ? 'Password123!' : (process.env.SEED_PASSWORD || require('node:crypto').randomBytes(32).toString('hex')), salt);
 
@@ -67,8 +65,10 @@ export async function seedDatabase() {
   ];
 
   for (const u of users) {
-    if (process.env.NODE_ENV === 'production') u.password_hash = await bcrypt.hash(privatePassword(u.role),10);
-    db.mem.users.set(u.id, u);
+    if (!db.mem.users.has(u.id)) {
+      if (process.env.NODE_ENV === 'production') u.password_hash = await bcrypt.hash(privatePassword(u.role),10);
+      db.mem.users.set(u.id, u);
+    }
   }
 
   // 2. Luxury Properties
@@ -243,7 +243,9 @@ export async function seedDatabase() {
   ];
 
   for (const p of properties) {
-    db.mem.properties.set(p.id, p);
+    if (!db.mem.properties.has(p.id)) {
+      db.mem.properties.set(p.id, p);
+    }
   }
 
   // 3. Room Types
@@ -347,11 +349,33 @@ export async function seedDatabase() {
       features: ['Private Lap Pool', 'Dedicated Patih (Butler)', 'Outdoor Shower', 'Balinese Pavilion'],
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
+    },
+    // Zermatt
+    {
+      id: 'room-zermatt-matterhorn-suite',
+      property_id: 'prop-zermatt-omnia',
+      name: 'Matterhorn Cliffside Panorama Suite',
+      code: 'ZER-MAT-STE',
+      description: 'Warm Nordic-pine alpine suite with floor-to-ceiling Matterhorn views, private fireplace lounge, and direct subterranean spa elevator access.',
+      max_guests: 2,
+      bed_config: '1 King Alpine Bed',
+      room_size_sqm: 85,
+      total_rooms: 6,
+      base_price_per_night: 680.00,
+      currency: 'USD',
+      images: [
+        'https://images.unsplash.com/photo-1502784444187-359ac186c5bb?auto=format&fit=crop&w=1000&q=80'
+      ],
+      features: ['Matterhorn View Balcony', 'Private Fireplace', 'Subterranean Spa Access', 'Ski Butler'],
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
     }
   ];
 
   for (const r of roomTypes) {
-    db.mem.room_types.set(r.id, r);
+    if (!db.mem.room_types.has(r.id)) {
+      db.mem.room_types.set(r.id, r);
+    }
   }
 
   // 4. Rate Plans
@@ -377,6 +401,16 @@ export async function seedDatabase() {
       min_nights: 2
     },
     {
+      id: 'rp-kyoto-garden-flex',
+      room_type_id: 'room-kyoto-garden-suite',
+      name: 'Kaede Garden Flexible Rate',
+      type: 'STANDARD_FLEXIBLE',
+      discount_percent: 0.0,
+      free_cancellation: true,
+      breakfast_included: true,
+      min_nights: 1
+    },
+    {
       id: 'rp-santorini-flex',
       room_type_id: 'room-santorini-pool-suite',
       name: 'Caldera Signature Romance Package',
@@ -387,6 +421,16 @@ export async function seedDatabase() {
       min_nights: 2
     },
     {
+      id: 'rp-amalfi-flex',
+      room_type_id: 'room-amalfi-terrace-suite',
+      name: 'Amalfi Coastal Flexible Rate',
+      type: 'STANDARD_FLEXIBLE',
+      discount_percent: 0.0,
+      free_cancellation: true,
+      breakfast_included: true,
+      min_nights: 1
+    },
+    {
       id: 'rp-bali-flex',
       room_type_id: 'room-bali-river-villa',
       name: 'Ayung Sanctuary Flexible Rate',
@@ -395,11 +439,33 @@ export async function seedDatabase() {
       free_cancellation: true,
       breakfast_included: true,
       min_nights: 1
+    },
+    {
+      id: 'rp-zermatt-flex',
+      room_type_id: 'room-zermatt-matterhorn-suite',
+      name: 'Alpine Peak Flexible Rate',
+      type: 'STANDARD_FLEXIBLE',
+      discount_percent: 0.0,
+      free_cancellation: true,
+      breakfast_included: true,
+      min_nights: 1
+    },
+    {
+      id: 'rp-zermatt-nonref',
+      room_type_id: 'room-zermatt-matterhorn-suite',
+      name: 'Early Ski Season Saver (Non-Refundable)',
+      type: 'NON_REFUNDABLE',
+      discount_percent: 10.0,
+      free_cancellation: false,
+      breakfast_included: true,
+      min_nights: 2
     }
   ];
 
   for (const rp of ratePlans) {
-    db.mem.rate_plans.set(rp.id, rp);
+    if (!db.mem.rate_plans.has(rp.id)) {
+      db.mem.rate_plans.set(rp.id, rp);
+    }
   }
 
   // 5. Date-based Inventory for Next 180 Days
@@ -410,19 +476,20 @@ export async function seedDatabase() {
       d.setDate(d.getDate() + dayOffset);
       const dateStr = d.toISOString().split('T')[0];
       const key = `${rt.id}_${dateStr}`;
-      
-      db.mem.date_inventories.set(key, {
-        id: uuidv4(),
-        room_type_id: rt.id,
-        date: dateStr,
-        total_inventory: rt.total_rooms,
-        booked_count: 0,
-        held_count: 0,
-        base_price: rt.base_price_per_night,
-        is_active: true,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      });
+      if (!db.mem.date_inventories.has(key)) {
+        db.mem.date_inventories.set(key, {
+          id: uuidv4(),
+          room_type_id: rt.id,
+          date: dateStr,
+          total_inventory: rt.total_rooms,
+          booked_count: 0,
+          held_count: 0,
+          base_price: rt.base_price_per_night,
+          is_active: true,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+      }
     }
   }
 

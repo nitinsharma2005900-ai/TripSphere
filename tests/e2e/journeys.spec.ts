@@ -71,7 +71,7 @@ for(const role of ['manager','support','admin']) {
 }
 test('Protected pages and missing records never show a fabricated confirmation', async({page})=>{
   await page.goto('/dashboard/admin'); await expect(page.getByText('Sign in to view your dashboard.')).toBeVisible();
-  await page.goto('/confirmation/does-not-exist'); await expect(page.getByText('Reservation Successfully Confirmed')).toHaveCount(0); await expect(page.getByRole('alert')).toBeVisible();
+  await page.goto('/confirmation/does-not-exist'); await expect(page.getByText('Reservation Successfully Confirmed')).toHaveCount(0); await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
   await page.goto('/checkout'); await expect(page.getByText('Select a property and create a hold first.')).toBeVisible();
   await page.goto('/properties/does-not-exist'); await expect(page.getByText(/Property not found/i).first()).toBeVisible();
 });

@@ -57,6 +57,13 @@ function CheckoutContent() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!user) return;
+    setFullName(prev => prev || user.fullName || '');
+    setEmail(prev => prev || user.email || '');
+    setPhone(prev => prev || user.phone || '');
+  }, [user]);
+
+  useEffect(() => {
     if (!holdId) { setError('Select a property and create a hold first.'); setHoldLoading(false); return; }
     api.getHold(holdId).then(res => { setHold(res.data); setAppliedPromo(res.data.promo_code); }).catch(err => setError(err.message)).finally(() => setHoldLoading(false));
   }, [holdId]);
@@ -88,6 +95,11 @@ function CheckoutContent() {
 
     if (isExpired) {
       setError('Your 15-minute hold has expired. Please select your dates again.');
+      return;
+    }
+
+    if (!hold?.pricing || !(finalTotal > 0)) {
+      setError('Pricing for this hold is unavailable or invalid. Please return to the property and request a new quote.');
       return;
     }
 
@@ -286,7 +298,7 @@ function CheckoutContent() {
                   type="button"
                   onClick={() => {
                     setCardNumber('4000 0000 0000 0002');
-                    setCardExp('09/26');
+                    setCardExp('09/28');
                     setCardCvc('999');
                     toast('Declined test card selected', 'info');
                   }}
@@ -420,7 +432,7 @@ function CheckoutContent() {
 
             <button
               type="submit"
-              disabled={isSubmitting || isExpired || !hold || holdLoading}
+              disabled={isSubmitting || isExpired || !hold || holdLoading || !(finalTotal > 0)}
               className="w-full py-4 rounded-2xl bg-forest-900 hover:bg-forest-800 text-ivory-50 font-bold text-sm shadow-xl hover:shadow-2xl transition-all flex items-center justify-center space-x-2 disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (

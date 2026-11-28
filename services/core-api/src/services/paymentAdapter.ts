@@ -38,7 +38,7 @@ export class PaymentAdapter {
 
     const cardNumber = (params.cardNumber || '4242424242424242').replace(/\s+/g, '');
 
-    if (!['4242424242424242', '4000000000000002', '4000000000000003'].includes(cardNumber)) fail(400, 'Use a documented sandbox test card.');
+    if (!['4242424242424242', '5555555555554444', '4000000000000002', '4000000000000003'].includes(cardNumber)) fail(400, 'Use a documented sandbox test card.');
     if (params.cardExpYear && params.cardExpMonth && new Date(Number(params.cardExpYear), Number(params.cardExpMonth), 1).getTime() <= Date.now()) fail(400, 'Card has expired.');
     // 2. Simulated payment edge cases
     if (cardNumber.endsWith('0002')) {

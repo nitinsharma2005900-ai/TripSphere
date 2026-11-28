@@ -17,6 +17,10 @@ export function unitOfWork(req: Request, res: Response, next: NextFunction) {
     (end as any).apply(res, args);
   }).catch(error => {
     res.end = end;
+    if (error?.message === 'Request rolled back' && args.length > 0) {
+      (end as any).apply(res, args);
+      return;
+    }
     res.removeHeader('Content-Length');
     res.removeHeader('Content-Disposition');
     res.type('application/json').status(503).json({ success: false, error: { code: 'DATABASE_UNAVAILABLE', message: 'The request could not be committed. Please retry.', requestId: res.getHeader('x-request-id') } });

@@ -49,6 +49,11 @@ export class ReservationService {
       throw new Error('Inventory hold has expired. Please select your room dates again.');
     }
 
+    const totalQuoted = Number(hold.pricing?.totalAmount ?? hold.quoted_total_amount);
+    if (!Number.isFinite(totalQuoted) || totalQuoted <= 0 || !Number.isFinite(Number(hold.quoted_total_amount)) || Number(hold.quoted_total_amount) <= 0) {
+      fail(400, 'Hold pricing is invalid or unavailable. Please start a new reservation.', 'INVALID_PRICING');
+    }
+
     // 2. Process sandbox payment
     const paymentResult = await PaymentAdapter.processPayment({
       amount: hold.quoted_total_amount,

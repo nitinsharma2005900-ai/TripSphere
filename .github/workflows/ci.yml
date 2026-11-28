@@ -89,13 +89,16 @@ jobs:
         with: {persist-credentials: false}
       - name: Generate private compose configuration
         run: node scripts/setup-local.mjs
-      - name: Build and run all seven containers including the worker
+      - name: Build and run all six containers including the worker
         run: docker compose up --build --detach --wait --wait-timeout 240
       - name: Confirm database, Redis, FastAPI and frontend connectivity
         run: |
           curl -fsS http://localhost:4000/ready
           curl -fsS http://localhost:3000 > /dev/null
           docker compose exec -T redis redis-cli ping
+      - name: Runtime diagnostics on failure
+        if: failure()
+        run: docker compose logs --tail 100
       - name: Stop disposable stack
         if: always()
         run: docker compose stop

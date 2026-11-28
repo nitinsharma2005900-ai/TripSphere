@@ -38,11 +38,15 @@ export class PricingServiceAdapter {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(10000)
+        signal: AbortSignal.timeout(25000)
       });
 
       if (response.ok) {
         const data = await response.json();
+        const totalAmount = parseFloat(data.total_amount);
+        if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+          fail(503, 'Pricing returned an invalid total. Please retry.', 'PRICING_UNAVAILABLE');
+        }
         return {
           nightsCount: data.nights_count,
           roomsCount: data.rooms_count,
@@ -57,13 +61,14 @@ export class PricingServiceAdapter {
           taxRate: 12.0,
           taxAmount: parseFloat(data.tax_amount),
           cleaningFee: parseFloat(data.cleaning_fee),
-          totalAmount: parseFloat(data.total_amount),
+          totalAmount,
           currency: data.currency,
           nightlyBreakdown: data.nightly_breakdown
         };
       }
-    } catch (e) {
-      // Fallback: local calculation with exact precision
+    } catch (e: any) {
+      if (e?.status && e?.code) throw e;
+      // Fallback: test-only local calculation below
     }
 
     if (process.env.NODE_ENV !== 'test') fail(503, 'Pricing is temporarily unavailable. Please retry.', 'PRICING_UNAVAILABLE');
