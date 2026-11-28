@@ -1,3 +1,4 @@
+import { QueryProvider } from '@/components/QueryProvider';
 import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
@@ -28,7 +29,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col antialiased bg-[#faf8f4] text-[#151918]">
-        <AuthProvider>
+        <QueryProvider><AuthProvider>
           <CurrencyProvider>
             <WishlistProvider>
               <ToastProvider>
@@ -40,7 +41,7 @@ export default function RootLayout({
               </ToastProvider>
             </WishlistProvider>
           </CurrencyProvider>
-        </AuthProvider>
+        </AuthProvider></QueryProvider>
       </body>
     </html>
   );

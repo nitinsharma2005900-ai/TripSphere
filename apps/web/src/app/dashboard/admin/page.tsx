@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { BookingChart } from '@/components/BookingChart';
 import { api } from '@/lib/api';
 import { useCurrency } from '@/lib/currency-context';
 import { useAuth } from '@/lib/auth-context';
@@ -134,6 +135,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      {analytics?.statusCounts && <BookingChart counts={analytics.statusCounts} />}
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="p-6 rounded-3xl bg-white border border-ivory-300 shadow-sm space-y-2">

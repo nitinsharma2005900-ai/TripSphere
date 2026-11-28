@@ -1,6 +1,6 @@
 import { stayDates } from '../validation';
 import { fail } from '../config';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID as uuidv4 } from 'node:crypto';
 import { db } from '../db/postgres';
 
 export class InventoryService {

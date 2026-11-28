@@ -1,17 +1,21 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 export function NotificationCenter() {
   const { user } = useAuth();
+  const client = useQueryClient();
+  const notifications = useQuery({ queryKey:['notifications',user?.id], queryFn:() => api.getNotifications().then(r => r.data), enabled:!!user });
   const [items, setItems] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
     if (!user) { setItems([]); return; }
-    api.getNotifications().then(r => setItems(r.data)).catch(e => setError(e.message));
-  }, [user, open]);
+    if (open) client.invalidateQueries({queryKey:['notifications',user.id]});
+  }, [user, open, client]);
+  useEffect(() => { if (notifications.data) setItems(notifications.data); if (notifications.error) setError(notifications.error.message); }, [notifications.data, notifications.error]);
   if (!user) return null;
   return <div className="relative">
     <button aria-label="Notifications" onClick={() => setOpen(!open)} className="p-2 text-forest-900"><Bell size={19} />{items.some(n => !n.read) && <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-terracotta-600" />}</button>

@@ -1,5 +1,6 @@
 'use client';
 
+import { z } from 'zod';
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
@@ -34,6 +35,7 @@ export default function LoginPage() {
     setError(null);
 
     try {
+      z.object({ email:z.string().email(), password:z.string().min(isRegistering ? 10 : 1).max(72) }).parse({email,password});
       if (isRegistering) {
         await register(email, password, fullName, role);
       } else {
@@ -41,7 +43,7 @@ export default function LoginPage() {
       }
       router.push('/');
     } catch (err: any) {
-      setError(err.message || 'Authentication failed. Please check your credentials.');
+      setError(err instanceof z.ZodError ? err.issues.map(i => i.message).join('; ') : err.message || 'Authentication failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }

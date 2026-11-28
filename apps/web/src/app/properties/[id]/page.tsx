@@ -104,8 +104,6 @@ export default function PropertyDetailPage() {
         if (alive) { setQuote(q.data); setAvailability(a.data.roomAvailability); }
       } catch (err: any) { if (alive) setQuoteError(err.message); }
     }, 250);
-    useDialog(isComparisonOpen, useCallback(() => setIsComparisonOpen(false), []));
-
   return () => { alive = false; clearTimeout(timer); };
   }, [selectedRoomId, selectedRatePlanId, checkInDate, checkOutDate, roomsCount, appliedPromo, property?.id]);
   const nights = quote?.nightsCount || 0;
@@ -195,6 +193,7 @@ export default function PropertyDetailPage() {
     }
   };
 
+  useDialog(isComparisonOpen, useCallback(() => setIsComparisonOpen(false), []));
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-24 text-center">
@@ -594,7 +593,7 @@ export default function PropertyDetailPage() {
             {/* Primary Action Button */}
             <button
               onClick={handleCreateHold}
-              disabled={isHolding || !selectedRoomId}
+              disabled={isHolding || !selectedRoomId || !quote || availableRooms < roomsCount}
               className="w-full py-4 rounded-2xl bg-forest-900 hover:bg-forest-800 text-ivory-50 font-bold text-sm shadow-xl hover:shadow-2xl transition-all flex items-center justify-center space-x-2 disabled:opacity-50 cursor-pointer"
             >
               {isHolding ? (

@@ -124,6 +124,7 @@ export class AdminController {
             registeredUsersCount: usersCount,
             activeHoldsCount: Array.from(db.mem.inventory_holds.values()).filter(h => h.status === 'ACTIVE').length
           },
+          statusCounts: Object.fromEntries(['CONFIRMED','CANCELLED','REFUNDED','COMPLETED','FAILED'].map(status => [status,reservations.filter(r => r.status === status).length])),
           recentAuditLogs: Array.from(db.mem.audit_logs.values()).slice(-10).reverse()
         }
       });

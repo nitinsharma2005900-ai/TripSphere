@@ -204,7 +204,7 @@ export default function TravelerDashboard() {
 
               <p className="text-xs text-gray-600 leading-relaxed">
                 Are you sure you want to cancel reservation <strong className="font-mono">{cancellingBooking.booking_reference}</strong>?
-                According to property policy, eligible refunds will be returned immediately to your original payment card and inventory restored.
+                According to property policy, eligible sandbox refunds will be recorded and inventory restored. No real payment was collected.
               </p>
 
               <div className="space-y-1.5">

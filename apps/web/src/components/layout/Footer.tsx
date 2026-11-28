@@ -23,12 +23,12 @@ export function Footer() {
               </span>
             </div>
             <p className="text-sm text-ivory-400 leading-relaxed max-w-sm">
-              The premier reservation architecture connecting discerning travelers with curated sanctuaries, cliffside villas, and heritage estates worldwide.
+              Explore a curated sample hotel catalog. This demonstration uses sandbox payments and synthetic inventory; no real hotel reservation or charge is made.
             </p>
             <div className="pt-2 flex items-center space-x-4 text-xs text-ivory-400">
               <span className="inline-flex items-center space-x-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>Zero Double-Booking Guarantee</span>
+                <span>Database-protected reservations</span>
               </span>
               <span className="inline-flex items-center space-x-1.5">
                 <Sparkles className="w-4 h-4 text-amber-300" />

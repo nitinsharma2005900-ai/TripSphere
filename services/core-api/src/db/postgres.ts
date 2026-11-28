@@ -17,6 +17,7 @@ export interface QueryResult<T = any> { rows: T[]; rowCount: number }
 export interface DatabaseClient { query<T = any>(sql: string, params?: any[]): Promise<QueryResult<T>> }
 
 export class DatabaseService {
+  public isolation: { targetDatabase: string; sourceDatabase: string; schemaUnchanged: boolean; rowCountsUnchanged: boolean; tablesChecked: number } | null = null;
   private pool: Pool | null = null;
   private connected = false;
   private fallback = emptyStore();
@@ -39,11 +40,30 @@ export class DatabaseService {
       if (!/^tripsphere(?:_[a-z0-9]+)?$/.test(target)) throw new Error('Invalid isolated TripSphere database name.');
       const admin = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10000 });
       try {
+        const sourceDatabase = new URL(connectionString).pathname.slice(1);
+        if (sourceDatabase === target) throw new Error('Isolation provisioning requires the original provider URL.');
+        const inspect = async () => {
+          const metadata = await admin.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name");
+          const counts: Record<string, number> = {};
+          for (const row of metadata.rows) {
+            const name = String(row.table_name).replace(/"/g, '""');
+            const result = await admin.query(`SELECT count(*)::int AS count FROM public."${name}"`);
+            counts[row.table_name] = result.rows[0].count;
+          }
+          const schema = await admin.query("SELECT md5(string_agg(table_name||column_name||data_type,',' ORDER BY table_name,ordinal_position)) AS fingerprint FROM information_schema.columns WHERE table_schema='public'");
+          return { counts, schema: schema.rows[0].fingerprint };
+        };
+        const before = await inspect();
         const found = await admin.query('SELECT 1 FROM pg_database WHERE datname=$1', [target]);
         if (!found.rowCount) {
           try { await admin.query(`CREATE DATABASE "${target}"`); }
           catch (err: any) { if (err.code !== '42P04') throw err; }
         }
+        const after = await inspect();
+        this.isolation = { targetDatabase: target, sourceDatabase,
+          schemaUnchanged: before.schema === after.schema,
+          rowCountsUnchanged: JSON.stringify(before.counts) === JSON.stringify(after.counts), tablesChecked: Object.keys(before.counts).length };
+        console.log('[database-isolation]', JSON.stringify(this.isolation));
       } finally { await admin.end(); }
       const url = new URL(connectionString); url.pathname = `/${target}`; connectionString = url.toString();
     }

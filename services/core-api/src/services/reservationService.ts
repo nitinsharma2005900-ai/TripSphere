@@ -1,6 +1,7 @@
+import { checkInInstant } from './timezone';
 import { fail } from '../config';
 import { notify } from './userFeatures';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID as uuidv4 } from 'node:crypto';
 import { db } from '../db/postgres';
 import { InventoryService } from './inventoryService';
 import { PaymentAdapter } from './paymentAdapter';
@@ -186,7 +187,7 @@ export class ReservationService {
     const penaltyPercent = property?.cancellation_fee_percent || 15.0;
 
     // Check cancellation deadline
-    const checkInDateTime = new Date(`${booking.check_in_date}T15:00:00Z`);
+    const checkInDateTime = checkInInstant(booking.check_in_date, property?.check_in_time || '15:00', property?.timezone || ({Japan:'Asia/Tokyo',Greece:'Europe/Athens',Italy:'Europe/Rome',Indonesia:'Asia/Makassar',Switzerland:'Europe/Zurich'} as Record<string,string>)[property?.country] || 'UTC');
     const hoursRemaining = (checkInDateTime.getTime() - Date.now()) / (1000 * 3600);
 
     let refundAmount = 0;

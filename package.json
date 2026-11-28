@@ -2,7 +2,7 @@
   "name": "tripsphere-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "TripSphere – Travel Search, Hotel Inventory & Reservation Platform",
+  "description": "TripSphere \u00e2\u20ac\u201c Travel Search, Hotel Inventory & Reservation Platform",
   "workspaces": [
     "packages/*",
     "services/*",
@@ -31,5 +31,8 @@
   "license": "UNLICENSED",
   "devDependencies": {
     "@playwright/test": "^1.65.1"
+  },
+  "overrides": {
+    "postcss": "8.5.34"
   }
 }

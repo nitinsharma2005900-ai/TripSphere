@@ -36,6 +36,7 @@ app.get('/health', (req: Request, res: Response) => {
     status: 'UP',
     service: 'core-api',
     postgres: db.isPostgresActive ? 'CONNECTED' : 'IN_MEMORY_FALLBACK',
+    isolation: db.isolation,
     timestamp: new Date().toISOString()
   });
 });

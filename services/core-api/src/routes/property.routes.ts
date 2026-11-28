@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { PropertyController } from '../controllers/propertyController';
 import { authenticate, requireRole } from '../middleware/auth';
 import { db } from '../db/postgres';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID as uuidv4 } from 'node:crypto';
 
 const router = Router();
 
