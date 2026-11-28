@@ -7,7 +7,7 @@ import { features } from './routes/features.routes';
 import { unitOfWork } from './middleware/unitOfWork';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { requestIdMiddleware, errorHandler } from './middleware/errorHandler';
 import authRoutes from './routes/auth.routes';
@@ -34,7 +34,7 @@ app.use('/api/v1/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: process.env
 app.use(requestIdMiddleware);
 const openapi = JSON.parse(readFileSync(join(__dirname, '../../../docs/openapi/openapi-core.json'), 'utf8'));
 app.get('/openapi.json', (req,res) => res.json(openapi));
-app.use('/docs', (req,res,next) => { res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"); next(); }, swaggerUi.serve, swaggerUi.setup(openapi));
+app.use('/docs', (req: Request,res: Response,next: NextFunction) => { res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"); next(); }, swaggerUi.serve, swaggerUi.setup(openapi));
 
 
 // Health check endpoint
