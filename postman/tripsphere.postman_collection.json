@@ -1,0 +1,222 @@
+{
+  "info": {
+    "name": "TripSphere Luxury Travel Platform API Collection",
+    "_postman_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+    "description": "Complete Postman collection for testing TripSphere REST APIs across all 4 user roles.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Login as Traveler",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"traveler@tripsphere.travel\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Login as Property Manager",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"manager@tripsphere.travel\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Login as Booking Support Agent",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"support@tripsphere.travel\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Login as Platform Administrator",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@tripsphere.travel\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Properties & Discovery",
+      "item": [
+        {
+          "name": "Search Properties (Kyoto)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/properties?destination=Kyoto", "host": ["{{baseUrl}}"], "path": ["properties"], "query": [{ "key": "destination", "value": "Kyoto" }] }
+          }
+        },
+        {
+          "name": "Get Property Details & Rooms",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/properties/prop-kyoto-zenith", "host": ["{{baseUrl}}"], "path": ["properties", "prop-kyoto-zenith"] }
+          }
+        },
+        {
+          "name": "Check Property Date Availability",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/properties/prop-kyoto-zenith/availability?checkInDate=2026-10-15&checkOutDate=2026-10-18", "host": ["{{baseUrl}}"], "path": ["properties", "prop-kyoto-zenith", "availability"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Inventory Holds & Consistency",
+      "item": [
+        {
+          "name": "Create 15-Minute Atomic Hold",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomTypeId\": \"room-kyoto-pavilion\",\n  \"checkInDate\": \"2026-10-15\",\n  \"checkOutDate\": \"2026-10-18\",\n  \"roomsCount\": 1,\n  \"guestsCount\": 2\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/inventory/hold", "host": ["{{baseUrl}}"], "path": ["inventory", "hold"] }
+          }
+        },
+        {
+          "name": "Release Hold Early",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"holdId\": \"{{holdId}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/inventory/release", "host": ["{{baseUrl}}"], "path": ["inventory", "release"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Reservations & Vouchers",
+      "item": [
+        {
+          "name": "Confirm Reservation from Hold",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"holdId\": \"{{holdId}}\",\n  \"guestDetails\": {\n    \"fullName\": \"Elena Rostova\",\n    \"email\": \"traveler@tripsphere.travel\",\n    \"phone\": \"+1 555-019-2831\",\n    \"specialRequests\": \"High floor pavilion\"\n  },\n  \"paymentDetails\": {\n    \"cardNumber\": \"4242 4242 4242 4242\",\n    \"cardExpMonth\": \"12\",\n    \"cardExpYear\": \"2028\",\n    \"cardCvc\": \"123\"\n  }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/reservations/confirm", "host": ["{{baseUrl}}"], "path": ["reservations", "confirm"] }
+          }
+        },
+        {
+          "name": "Get Traveler Reservations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/reservations", "host": ["{{baseUrl}}"], "path": ["reservations"] }
+          }
+        },
+        {
+          "name": "Get Voucher by Booking Reference",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/reservations/voucher/TS-2026-KYT91A", "host": ["{{baseUrl}}"], "path": ["reservations", "voucher", "TS-2026-KYT91A"] }
+          }
+        },
+        {
+          "name": "Cancel Reservation & Process Refund",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Schedule change\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/reservations/res-sample-kyoto-01/cancel", "host": ["{{baseUrl}}"], "path": ["reservations", "res-sample-kyoto-01", "cancel"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Support & Administration",
+      "item": [
+        {
+          "name": "Support Agent: Search All Reservations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supportToken}}" }],
+            "url": { "raw": "{{baseUrl}}/support/reservations", "host": ["{{baseUrl}}"], "path": ["support", "reservations"] }
+          }
+        },
+        {
+          "name": "Support Agent: Force Refund Override",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{supportToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"res-sample-kyoto-01\",\n  \"refundAmount\": 500.00,\n  \"reason\": \"Flight cancellation compensation\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/support/force-refund", "host": ["{{baseUrl}}"], "path": ["support", "force-refund"] }
+          }
+        },
+        {
+          "name": "Admin: Platform Analytics & GMV",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/analytics", "host": ["{{baseUrl}}"], "path": ["admin", "analytics"] }
+          }
+        },
+        {
+          "name": "Admin: Compliance Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/audit-logs", "host": ["{{baseUrl}}"], "path": ["admin", "audit-logs"] }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "supportToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "holdId", "value": "" }
+  ]
+}

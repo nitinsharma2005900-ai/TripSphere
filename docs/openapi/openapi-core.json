@@ -1,0 +1,140 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "TripSphere Core Reservation & Inventory Engine API",
+    "version": "1.0.0",
+    "description": "Production REST API for TripSphere travel platform covering properties, room types, date inventory, atomic holds, reservations, refunds, and role-based administration."
+  },
+  "servers": [
+    { "url": "http://localhost:4000/api/v1", "description": "Local Development Server" },
+    { "url": "https://api.tripsphere.travel/api/v1", "description": "Production API Gateway" }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "Authenticate user credentials and issue JWT",
+        "tags": ["Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "example": "traveler@tripsphere.travel" },
+                  "password": { "type": "string", "example": "Password123!" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Successful login with user profile and bearer token" },
+          "401": { "description": "Invalid credentials" }
+        }
+      }
+    },
+    "/properties": {
+      "get": {
+        "summary": "Discover luxury properties with filters and sorting",
+        "tags": ["Properties"],
+        "parameters": [
+          { "name": "destination", "in": "query", "schema": { "type": "string" } },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "minPrice", "in": "query", "schema": { "type": "number" } },
+          { "name": "maxPrice", "in": "query", "schema": { "type": "number" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "List of matching properties with starting nightly rates" }
+        }
+      }
+    },
+    "/inventory/hold": {
+      "post": {
+        "summary": "Create atomic 15-minute inventory hold with concurrency locking",
+        "tags": ["Inventory Holds"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["roomTypeId", "checkInDate", "checkOutDate"],
+                "properties": {
+                  "roomTypeId": { "type": "string" },
+                  "checkInDate": { "type": "string", "format": "date" },
+                  "checkOutDate": { "type": "string", "format": "date" },
+                  "roomsCount": { "type": "integer", "default": 1 },
+                  "guestsCount": { "type": "integer", "default": 2 },
+                  "ratePlanId": { "type": "string" },
+                  "promoCode": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Hold created with expiry countdown and price quotation" },
+          "409": { "description": "Insufficient inventory or room conflict" }
+        }
+      }
+    },
+    "/reservations/confirm": {
+      "post": {
+        "summary": "Confirm reservation from active hold and authorize payment",
+        "tags": ["Reservations"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["holdId", "guestDetails"],
+                "properties": {
+                  "holdId": { "type": "string" },
+                  "idempotencyKey": { "type": "string" },
+                  "guestDetails": {
+                    "type": "object",
+                    "required": ["fullName", "email", "phone"],
+                    "properties": {
+                      "fullName": { "type": "string" },
+                      "email": { "type": "string" },
+                      "phone": { "type": "string" },
+                      "specialRequests": { "type": "string" }
+                    }
+                  },
+                  "paymentDetails": {
+                    "type": "object",
+                    "properties": {
+                      "cardNumber": { "type": "string" },
+                      "cardExpMonth": { "type": "string" },
+                      "cardExpYear": { "type": "string" },
+                      "cardCvc": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Confirmed booking with booking reference and voucher URL" },
+          "402": { "description": "Payment authorization declined" },
+          "410": { "description": "Hold expired" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

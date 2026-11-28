@@ -1,0 +1,21 @@
+FROM node:22-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+COPY packages/shared-types/package.json ./packages/shared-types/
+COPY services/core-api/package.json ./services/core-api/
+COPY apps/web/package.json ./apps/web/
+RUN npm ci
+COPY packages/shared-types ./packages/shared-types
+COPY apps/web ./apps/web
+ARG API_UPSTREAM=http://core-api:4000
+ARG PRICING_UPSTREAM=http://pricing-service:8000
+ENV API_UPSTREAM=$API_UPSTREAM PRICING_UPSTREAM=$PRICING_UPSTREAM NEXT_TELEMETRY_DISABLED=1
+RUN npm run build --workspace=packages/shared-types && npm run build:web
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
+COPY --from=builder --chown=node:node /app/apps/web/.next/standalone ./
+COPY --from=builder --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
+USER node
+EXPOSE 3000
+CMD ["node", "apps/web/server.js"]

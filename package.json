@@ -1,0 +1,35 @@
+{
+  "name": "tripsphere-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TripSphere – Travel Search, Hotel Inventory & Reservation Platform",
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=apps/web",
+    "dev:api": "npm run dev --workspace=services/core-api",
+    "build:web": "npm run build --workspace=apps/web",
+    "build:api": "npm run build --workspace=services/core-api",
+    "test:api": "npm run test --workspace=services/core-api",
+    "test:pricing": "cd services/pricing-service && pytest",
+    "test:all": "npm run test:api && npm run test:pricing"
+  },
+  "keywords": [
+    "travel",
+    "hospitality",
+    "hotel-reservation",
+    "booking-engine",
+    "inventory-management",
+    "nextjs",
+    "fastapi",
+    "express"
+  ],
+  "author": "TripSphere Engineering",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

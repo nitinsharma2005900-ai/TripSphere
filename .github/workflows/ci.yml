@@ -1,0 +1,78 @@
+name: TripSphere CI/CD Quality & Assurance Pipeline
+
+on:
+  push:
+    branches: [ main, develop, 'feature/**' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-python-pricing:
+    name: Fast-API Pricing & Ranking Verification (Assessment 05 & 06)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r services/pricing-service/requirements.txt
+
+      - name: Run Pytest Suites
+        working-directory: services/pricing-service
+        run: |
+          pytest -v --tb=short
+
+  test-node-core-api:
+    name: Node.js Express & PostgreSQL Engine Verification (Assessment 02, 03, 04, 07)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Monorepo Dependencies
+        run: npm ci
+
+      - name: Build Shared Types
+        run: npm run build --workspace=packages/shared-types
+
+      - name: Build Core API
+        run: npm run build --workspace=services/core-api
+
+      - name: Run Core API Tests & Concurrency Suites
+        run: npm run test --workspace=services/core-api
+
+  build-nextjs-web:
+    name: Next.js Luxury Frontend Build & Vercel Readiness (Assessment 01 & 14)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Monorepo Dependencies
+        run: npm ci
+
+      - name: Build Shared Types
+        run: npm run build --workspace=packages/shared-types
+
+      - name: Verify Production Next.js Build
+        run: npm run build --workspace=apps/web
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          NODE_ENV: production

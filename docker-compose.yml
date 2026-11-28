@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tripsphere}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run node scripts/setup-local.mjs}
+      POSTGRES_DB: ${POSTGRES_DB:-tripsphere}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  pricing-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.pricing
+    restart: unless-stopped
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  core-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.core-api
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      pricing-service: {condition: service_healthy}
+    ports: ["127.0.0.1:4000:4000"]
+    environment: &core_environment
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tripsphere}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tripsphere}
+      REDIS_URL: redis://redis:6379
+      PRICING_SERVICE_URL: http://pricing-service:8000
+      JWT_SECRET: ${JWT_SECRET:?Run node scripts/setup-local.mjs}
+      SANDBOX_WEBHOOK_SECRET: ${SANDBOX_WEBHOOK_SECRET:?Run node scripts/setup-local.mjs}
+      SEED_PASSWORD: ${SEED_PASSWORD:?Set a private staff fixture password}
+      CORS_ORIGINS: http://localhost:3000
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.core-api
+    restart: unless-stopped
+    command: ["node", "services/core-api/dist/worker.js"]
+    environment: *core_environment
+    depends_on:
+      core-api: {condition: service_healthy}
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+      args:
+        API_UPSTREAM: http://core-api:4000
+        PRICING_UPSTREAM: http://pricing-service:8000
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    depends_on:
+      core-api: {condition: service_healthy}
+volumes:
+  pgdata:
+  redisdata:
