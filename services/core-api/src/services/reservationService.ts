@@ -170,6 +170,7 @@ export class ReservationService {
     userId: string;
     role: string;
     reason?: string;
+    overrideRefundAmount?: number;
   }) {
     const booking = db.mem.reservations.get(params.reservationId) || 
       Array.from(db.mem.reservations.values()).find(r => r.booking_reference === params.reservationId);
@@ -205,6 +206,11 @@ export class ReservationService {
 
     const plan = db.mem.rate_plans.get(booking.rate_plan_id);
     if (plan?.type === 'NON_REFUNDABLE') { feeAmount = booking.pricing.totalAmount; refundAmount = 0; }
+    if (params.overrideRefundAmount !== undefined) {
+      if (!['BOOKING_SUPPORT_AGENT','PLATFORM_ADMINISTRATOR'].includes(params.role)) fail(403, 'Refund override requires support authorization.');
+      if (!Number.isFinite(params.overrideRefundAmount) || params.overrideRefundAmount < 0 || params.overrideRefundAmount > booking.pricing.totalAmount) fail(400, 'Invalid refund override.');
+      refundAmount = params.overrideRefundAmount; feeAmount = +(booking.pricing.totalAmount-refundAmount).toFixed(2);
+    }
     return await db.transaction(async () => {
       // 1. Release booked inventory back to pool
       const current = new Date(booking.check_in_date);

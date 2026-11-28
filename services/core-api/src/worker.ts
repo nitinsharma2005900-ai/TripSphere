@@ -4,12 +4,14 @@ async function main() {
   await db.init();
   if (!redis) throw new Error('REDIS_URL is required for a standalone worker.');
   let stopping = false;
-  const shutdown = async () => { stopping = true; };
+  let signalStop!: () => void;
+  const stopped = new Promise<void>(resolve => { signalStop = resolve; });
+  const shutdown = async () => { stopping = true; signalStop(); };
   process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
   while (!stopping) {
     try { await runMaintenance(); }
     catch (err: any) { console.error('[worker]', err.message); }
-    await new Promise(resolve => setTimeout(resolve, 30000));
+    await Promise.race([stopped, new Promise(resolve => { const timer = setTimeout(resolve, 30000); timer.unref(); })]);
   }
   await redis.quit(); await db.close();
 }

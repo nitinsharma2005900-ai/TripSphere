@@ -1,9 +1,19 @@
+import { createHmac, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { randomUUID as uuidv4 } from 'node:crypto';
 import { db } from './postgres';
 
 export async function seedDatabase() {
-  if (db.mem.properties.size) return;
+  const master = process.env.SEED_PASSWORD || randomBytes(48).toString('hex');
+  const privatePassword = (role: string) => process.env.NODE_ENV === 'production' ? createHmac('sha256',master).update(role).digest('base64url') : master;
+  if (db.mem.properties.size) {
+    if (process.env.SYNC_SEED_PASSWORD === 'true') {
+      for (const user of db.mem.users.values()) {
+        if (['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333','44444444-4444-4444-8444-444444444444'].includes(user.id)) user.password_hash = await bcrypt.hash(privatePassword(user.role),10);
+      }
+    }
+    return;
+  }
   console.log('[Seed] Seeding initial TripSphere test and demo data...');
   const salt = await bcrypt.genSalt(10);
   const passwordHash = await bcrypt.hash(process.env.NODE_ENV === 'test' ? 'Password123!' : (process.env.SEED_PASSWORD || require('node:crypto').randomBytes(32).toString('hex')), salt);

@@ -59,7 +59,7 @@ export class SupportController {
       if (!Number.isFinite(targetAmount) || targetAmount <= 0 || targetAmount > booking.pricing.totalAmount || targetAmount < booking.refund_amount) fail(400, 'Refund must be between the amount already refunded and the settled total.');
       if (!reason || typeof reason !== 'string' || reason.trim().length < 3 || reason.length > 1000) fail(400, 'A refund reason is required.');
       if (!['CANCELLED', 'REFUNDED'].includes(booking.status)) {
-        await ReservationService.cancelReservation({ reservationId, userId: req.user!.id, role: req.user!.role, reason });
+        await ReservationService.cancelReservation({ reservationId, userId: req.user!.id, role: req.user!.role, reason, overrideRefundAmount: targetAmount });
       }
       const amountToRefund = Math.max(0, +(targetAmount - booking.refund_amount).toFixed(2));
       let refundResult = { refundReference: booking.refund_reference };

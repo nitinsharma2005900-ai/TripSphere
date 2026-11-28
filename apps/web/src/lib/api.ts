@@ -1,6 +1,11 @@
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 const PRICING_BASE = process.env.NEXT_PUBLIC_PRICING_URL || '/pricing/api/v1';
 
+let refreshInFlight: Promise<string | null> | null = null;
+function refreshAccess() {
+  if (!refreshInFlight) refreshInFlight = fetch(`${API_BASE}/auth/refresh`, { method:'POST', credentials:'include' }).then(async r => r.ok ? (await r.json()).data.token as string : null).finally(() => { refreshInFlight = null; });
+  return refreshInFlight;
+}
 async function fetcher(url: string, options: RequestInit = {}) {
   const token = typeof window !== 'undefined' ? localStorage.getItem('tripsphere_token') : null;
   const headers: Record<string, string> = {
@@ -20,8 +25,8 @@ async function fetcher(url: string, options: RequestInit = {}) {
   });
 
   if (response.status === 401 && token && !url.endsWith('/auth/logout')) {
-    const refreshed = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' } });
-    if (refreshed.ok) { const fresh = await refreshed.json(); localStorage.setItem('tripsphere_token', fresh.data.token); headers.Authorization = `Bearer ${fresh.data.token}`; response = await fetch(url, { ...options, headers, credentials: 'include' }); }
+    const fresh = await refreshAccess();
+    if (fresh) { localStorage.setItem('tripsphere_token', fresh); headers.Authorization = `Bearer ${fresh}`; response = await fetch(url, { ...options, headers, credentials: 'include', signal:AbortSignal.timeout(60000) }); }
   }
   const data = await response.json().catch(() => ({}));
 

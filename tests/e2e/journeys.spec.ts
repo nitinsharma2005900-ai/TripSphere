@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 async function login(page: Page, email: string, password: string) {
   await page.goto('/login'); await page.getByLabel('Email address').fill(email); await page.getByLabel('Password',{exact:true}).fill(password);
@@ -50,7 +50,9 @@ test('Traveler registers, saves a room, books, downloads PDF and cancels with re
 for(const role of ['manager','support','admin']) {
   test(`${role} dashboard has authorized data and working controls`, async ({page})=>{
     test.skip(!process.env.SEED_PASSWORD,'Private staff fixture credentials are not configured.');
-    await login(page,`${role}@tripsphere.travel`,process.env.SEED_PASSWORD!); await page.goto(`/dashboard/${role}`);
+    const roleNames: Record<string,string> = {manager:'PROPERTY_MANAGER',support:'BOOKING_SUPPORT_AGENT',admin:'PLATFORM_ADMINISTRATOR'};
+    const password = process.env.TEST_LIVE === 'true' ? createHmac('sha256',process.env.SEED_PASSWORD!).update(roleNames[role]).digest('base64url') : process.env.SEED_PASSWORD!;
+    await login(page,`${role}@tripsphere.travel`,password); await page.goto(`/dashboard/${role}`);
     await expect(page.getByRole('main')).not.toContainText('Sign in to view');
     if(role==='manager') {
       await expect(page.getByRole('heading',{name:'Inventory calendar',exact:true})).toBeVisible();
