@@ -1,3 +1,6 @@
+import swaggerUi from 'swagger-ui-express';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { operations } from './routes/operations.routes';
 import { redis } from './services/jobService';
 import { features } from './routes/features.routes';
@@ -29,6 +32,10 @@ app.use('/api/v1/payments/webhook', express.raw({ type: 'application/json', limi
 app.use(express.json({ limit: '64kb' }));
 app.use('/api/v1/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: process.env.NODE_ENV === 'test' ? 1000 : 60, standardHeaders: 'draft-7', legacyHeaders: false }));
 app.use(requestIdMiddleware);
+const openapi = JSON.parse(readFileSync(join(__dirname, '../../../docs/openapi/openapi-core.json'), 'utf8'));
+app.get('/openapi.json', (req,res) => res.json(openapi));
+app.use('/docs', (req,res,next) => { res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"); next(); }, swaggerUi.serve, swaggerUi.setup(openapi));
+
 
 // Health check endpoint
 app.get('/health', (req: Request, res: Response) => {

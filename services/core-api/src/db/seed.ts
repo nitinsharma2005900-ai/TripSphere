@@ -67,6 +67,7 @@ export async function seedDatabase() {
   ];
 
   for (const u of users) {
+    if (process.env.NODE_ENV === 'production') u.password_hash = await bcrypt.hash(privatePassword(u.role),10);
     db.mem.users.set(u.id, u);
   }
 

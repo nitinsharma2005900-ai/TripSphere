@@ -96,7 +96,7 @@ const ownedProperty = (req: AuthenticatedRequest) => {
   if (req.user!.role !== 'PLATFORM_ADMINISTRATOR' && property.manager_id !== req.user!.id) fail(403, 'Property access denied.', 'FORBIDDEN');
   return property;
 };
-features.get('/manager/properties', route((req, res) => res.json({ success: true, data: Array.from(db.mem.properties.values()).filter(p => req.user!.role === 'PLATFORM_ADMINISTRATOR' || p.manager_id === req.user!.id) })));
+features.get('/manager/properties', route((req, res) => res.json({ success: true, data: Array.from(db.mem.properties.values()).filter(p => req.user!.role === 'PLATFORM_ADMINISTRATOR' || p.manager_id === req.user!.id).map(p => ({...p, startingPrice: Math.min(...Array.from(db.mem.room_types.values()).filter(r => r.property_id===p.id).map(r=>r.base_price_per_night))})) })));
 features.get('/manager/properties/:propertyId/inventory', route(async (req, res) => {
   ownedProperty(req);
   const start = String(req.query.start || new Date().toISOString().slice(0,10));

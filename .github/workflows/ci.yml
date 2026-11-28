@@ -1,78 +1,101 @@
-name: TripSphere CI/CD Quality & Assurance Pipeline
-
+name: TripSphere verification
 on:
   push:
-    branches: [ main, develop, 'feature/**' ]
+    branches: [main, develop, 'feature/**']
   pull_request:
-    branches: [ main ]
-
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tripsphere-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  test-python-pricing:
-    name: Fast-API Pricing & Ranking Verification (Assessment 05 & 06)
+  verify:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python 3.13
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-          cache: 'pip'
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r services/pricing-service/requirements.txt
-
-      - name: Run Pytest Suites
-        working-directory: services/pricing-service
-        run: |
-          pytest -v --tb=short
-
-  test-node-core-api:
-    name: Node.js Express & PostgreSQL Engine Verification (Assessment 02, 03, 04, 07)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Install Monorepo Dependencies
-        run: npm ci
-
-      - name: Build Shared Types
-        run: npm run build --workspace=packages/shared-types
-
-      - name: Build Core API
-        run: npm run build --workspace=services/core-api
-
-      - name: Run Core API Tests & Concurrency Suites
-        run: npm run test --workspace=services/core-api
-
-  build-nextjs-web:
-    name: Next.js Luxury Frontend Build & Vercel Readiness (Assessment 01 & 14)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Install Monorepo Dependencies
-        run: npm ci
-
-      - name: Build Shared Types
-        run: npm run build --workspace=packages/shared-types
-
-      - name: Verify Production Next.js Build
-        run: npm run build --workspace=apps/web
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
         env:
-          NEXT_TELEMETRY_DISABLED: 1
-          NODE_ENV: production
+          POSTGRES_USER: tripsphere
+          POSTGRES_PASSWORD: ci-only-disposable
+          POSTGRES_DB: tripsphere
+        ports: ['55432:5432']
+        options: --health-cmd "pg_isready -U tripsphere -d tripsphere" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['56379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://tripsphere:ci-only-disposable@127.0.0.1:55432/tripsphere
+      REDIS_URL: redis://127.0.0.1:56379
+      PRICING_SERVICE_URL: http://127.0.0.1:8800
+      API_UPSTREAM: http://127.0.0.1:8400
+      PRICING_UPSTREAM: http://127.0.0.1:8800
+      CORS_ORIGINS: http://localhost:3300
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: '22', cache: npm}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: '3.13', cache: pip, cache-dependency-path: services/pricing-service/requirements.txt}
+      - name: Generate private disposable fixture credentials
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+          echo "SEED_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "SANDBOX_WEBHOOK_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: pip install -r services/pricing-service/requirements.txt
+      - run: npm run build --workspace=packages/shared-types && npm run build:api
+      - name: Unit, integration, security and Python correctness suites
+        run: |
+          npm run test:api
+          python -m pytest services/pricing-service/tests -q --junitxml=artifacts/pricing-tests.xml
+      - name: Production dependency security scan
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Production frontend build
+        run: npm run build:web
+      - name: Start real services and both API replicas
+        run: |
+          python -m uvicorn app.main:app --app-dir services/pricing-service --host 127.0.0.1 --port 8800 > /tmp/tripsphere-pricing.log 2>&1 &
+          PORT=8400 node services/core-api/dist/server.js > /tmp/tripsphere-core.log 2>&1 &
+          for i in $(seq 1 60); do if curl -fsS http://127.0.0.1:8400/ready; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:8400/ready
+          PORT=8401 node services/core-api/dist/server.js > /tmp/tripsphere-replica.log 2>&1 &
+          node services/core-api/dist/worker.js > /tmp/tripsphere-worker.log 2>&1 &
+          node node_modules/next/dist/bin/next start apps/web --port 3300 > /tmp/tripsphere-web.log 2>&1 &
+          for i in $(seq 1 30); do if curl -fsS http://localhost:3300 > /dev/null; then break; fi; sleep 1; done
+      - name: Database consistency and true concurrent requests
+        run: node scripts/verify-stack.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Desktop and mobile browser journeys for all four roles
+        run: npx playwright test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: verification-evidence
+          path: |
+            artifacts/*-results.json
+            artifacts/pricing-tests.xml
+            artifacts/landing-*.png
+          retention-days: 14
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Generate private compose configuration
+        run: node scripts/setup-local.mjs
+      - name: Build and run all seven containers including the worker
+        run: docker compose up --build --detach --wait --wait-timeout 240
+      - name: Confirm database, Redis, FastAPI and frontend connectivity
+        run: |
+          curl -fsS http://localhost:4000/ready
+          curl -fsS http://localhost:3000 > /dev/null
+          docker compose exec -T redis redis-cli ping
+      - name: Stop disposable stack
+        if: always()
+        run: docker compose stop

@@ -150,7 +150,7 @@ export function Navbar() {
 
               {/* Wishlist Button */}
               <button
-                onClick={() => setWishlistOpen(true)}
+                aria-label="View Saved Sanctuaries" onClick={() => setWishlistOpen(true)}
                 className="relative p-2 rounded-full bg-white border border-ivory-300 hover:border-terracotta-400 text-charcoal-800 transition-colors shadow-sm"
                 title="View Saved Sanctuaries"
               >
@@ -198,7 +198,7 @@ export function Navbar() {
             {/* Mobile hamburger button */}
             <div className="flex lg:hidden items-center space-x-2">
               <button
-                onClick={() => setWishlistOpen(true)}
+                aria-label="View Saved Sanctuaries" onClick={() => setWishlistOpen(true)}
                 className="p-2 rounded-lg text-forest-900"
               >
                 <Heart className={`w-5 h-5 ${wishlistCount > 0 ? 'text-terracotta-600 fill-terracotta-600' : ''}`} />

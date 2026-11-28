@@ -89,6 +89,10 @@ export default function PropertyDetailPage() {
   }, [id]);
 
   const selectedRoom = property?.rooms?.find((r: any) => r.id === selectedRoomId);
+  useEffect(() => {
+    if (!selectedRoom) return;
+    if (!selectedRoom.ratePlans?.some((p:any) => p.id === selectedRatePlanId)) setSelectedRatePlanId(selectedRoom.ratePlans?.[0]?.id || '');
+  }, [selectedRoomId, property]);
   const selectedPlan = selectedRoom?.ratePlans?.find((p: any) => p.id === selectedRatePlanId);
 
   useEffect(() => {
@@ -237,7 +241,7 @@ export default function PropertyDetailPage() {
         <div className="flex items-center space-x-3">
           {/* Wishlist Button */}
           <button
-            onClick={handleToggleFavorite}
+            aria-label={isWishlisted(property.id) ? "Remove from wishlist" : "Save to wishlist"} onClick={handleToggleFavorite}
             className={`p-2.5 rounded-2xl border transition-all ${
               isFav ? 'bg-terracotta-50 border-terracotta-400 text-terracotta-600' : 'bg-white border-ivory-300 text-gray-500 hover:text-terracotta-600'
             }`}

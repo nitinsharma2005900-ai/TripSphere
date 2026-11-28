@@ -1,129 +1,1740 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "TripSphere Core Reservation & Inventory Engine API",
-    "version": "1.0.0",
-    "description": "Production REST API for TripSphere travel platform covering properties, room types, date inventory, atomic holds, reservations, refunds, and role-based administration."
+    "title": "TripSphere Core API",
+    "version": "1.1.0",
+    "description": "Persistent booking API. PostgreSQL is authoritative. Hotel inventory and payments are synthetic/sandbox; email delivery is in-app only."
   },
   "servers": [
-    { "url": "http://localhost:4000/api/v1", "description": "Local Development Server" },
-    { "url": "https://api.tripsphere.travel/api/v1", "description": "Production API Gateway" }
+    {
+      "url": "https://tripsphere-core-i2vc.onrender.com"
+    },
+    {
+      "url": "http://localhost:4000"
+    }
   ],
   "paths": {
-    "/auth/login": {
+    "/api/v1/auth/register": {
       "post": {
-        "summary": "Authenticate user credentials and issue JWT",
-        "tags": ["Authentication"],
+        "summary": "Register traveler",
+        "tags": [
+          "auth"
+        ],
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": ["email", "password"],
-                "properties": {
-                  "email": { "type": "string", "example": "traveler@tripsphere.travel" },
-                  "password": { "type": "string", "example": "Password123!" }
-                }
+                "$ref": "#/components/schemas/Register"
               }
             }
           }
-        },
-        "responses": {
-          "200": { "description": "Successful login with user profile and bearer token" },
-          "401": { "description": "Invalid credentials" }
         }
       }
     },
-    "/properties": {
-      "get": {
-        "summary": "Discover luxury properties with filters and sorting",
-        "tags": ["Properties"],
-        "parameters": [
-          { "name": "destination", "in": "query", "schema": { "type": "string" } },
-          { "name": "category", "in": "query", "schema": { "type": "string" } },
-          { "name": "minPrice", "in": "query", "schema": { "type": "number" } },
-          { "name": "maxPrice", "in": "query", "schema": { "type": "number" } },
-          { "name": "sort", "in": "query", "schema": { "type": "string" } }
+    "/api/v1/auth/login": {
+      "post": {
+        "summary": "Sign in",
+        "tags": [
+          "auth"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "summary": "Rotate HttpOnly refresh session",
+        "tags": [
+          "auth"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "summary": "Revoke session",
+        "tags": [
+          "auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
         ],
         "responses": {
-          "200": { "description": "List of matching properties with starting nightly rates" }
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
         }
       }
     },
-    "/inventory/hold": {
+    "/api/v1/auth/me": {
+      "get": {
+        "summary": "Current user",
+        "tags": [
+          "auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/properties": {
+      "get": {
+        "summary": "Search and rank properties",
+        "tags": [
+          "properties"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "destination",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minRating",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkInDate",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkOutDate",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "guestsCount",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
       "post": {
-        "summary": "Create atomic 15-minute inventory hold with concurrency locking",
-        "tags": ["Inventory Holds"],
+        "summary": "Create managed property",
+        "tags": [
+          "properties"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "destination",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minRating",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkInDate",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkOutDate",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "guestsCount",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": ["roomTypeId", "checkInDate", "checkOutDate"],
-                "properties": {
-                  "roomTypeId": { "type": "string" },
-                  "checkInDate": { "type": "string", "format": "date" },
-                  "checkOutDate": { "type": "string", "format": "date" },
-                  "roomsCount": { "type": "integer", "default": 1 },
-                  "guestsCount": { "type": "integer", "default": 2 },
-                  "ratePlanId": { "type": "string" },
-                  "promoCode": { "type": "string" }
-                }
+                "$ref": "#/components/schemas/Property"
               }
             }
           }
-        },
-        "responses": {
-          "201": { "description": "Hold created with expiry countdown and price quotation" },
-          "409": { "description": "Insufficient inventory or room conflict" }
         }
       }
     },
-    "/reservations/confirm": {
+    "/api/v1/properties/{id}": {
+      "get": {
+        "summary": "Property details",
+        "tags": [
+          "properties"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/properties/{propertyId}/availability": {
+      "get": {
+        "summary": "Date availability",
+        "tags": [
+          "properties"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkInDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "checkOutDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/properties/{propertyId}/rooms": {
       "post": {
-        "summary": "Confirm reservation from active hold and authorize payment",
-        "tags": ["Reservations"],
-        "security": [{ "bearerAuth": [] }],
+        "summary": "Create owned room type",
+        "tags": [
+          "properties"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": ["holdId", "guestDetails"],
-                "properties": {
-                  "holdId": { "type": "string" },
-                  "idempotencyKey": { "type": "string" },
-                  "guestDetails": {
-                    "type": "object",
-                    "required": ["fullName", "email", "phone"],
-                    "properties": {
-                      "fullName": { "type": "string" },
-                      "email": { "type": "string" },
-                      "phone": { "type": "string" },
-                      "specialRequests": { "type": "string" }
-                    }
-                  },
-                  "paymentDetails": {
-                    "type": "object",
-                    "properties": {
-                      "cardNumber": { "type": "string" },
-                      "cardExpMonth": { "type": "string" },
-                      "cardExpYear": { "type": "string" },
-                      "cardCvc": { "type": "string" }
-                    }
-                  }
-                }
+                "$ref": "#/components/schemas/Room"
               }
             }
           }
-        },
+        }
+      }
+    },
+    "/api/v1/inventory/quote": {
+      "post": {
+        "summary": "Authoritative FastAPI price quote",
+        "tags": [
+          "inventory"
+        ],
+        "security": [],
         "responses": {
-          "201": { "description": "Confirmed booking with booking reference and voucher URL" },
-          "402": { "description": "Payment authorization declined" },
-          "410": { "description": "Hold expired" }
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Hold"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/hold": {
+      "post": {
+        "summary": "Create inventory hold",
+        "tags": [
+          "inventory"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Hold"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/release": {
+      "post": {
+        "summary": "Release owned hold",
+        "tags": [
+          "inventory"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Release"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/sweep": {
+      "post": {
+        "summary": "Administrator expiry sweep",
+        "tags": [
+          "inventory"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/holds/{holdId}": {
+      "get": {
+        "summary": "Owned hold and expiry",
+        "tags": [
+          "inventory"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "holdId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Update owned hold promotion",
+        "tags": [
+          "inventory"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "holdId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Promo"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reservations/confirm": {
+      "post": {
+        "summary": "Confirm sandbox payment and booking",
+        "tags": [
+          "reservations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirm"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reservations": {
+      "get": {
+        "summary": "Role-scoped bookings",
+        "tags": [
+          "reservations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/reservations/{id}": {
+      "get": {
+        "summary": "Owned booking",
+        "tags": [
+          "reservations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/reservations/{id}/cancel": {
+      "post": {
+        "summary": "Cancel booking and record sandbox refund",
+        "tags": [
+          "reservations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Cancel"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reservations/voucher/{reference}": {
+      "get": {
+        "summary": "Owned voucher data",
+        "tags": [
+          "reservations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/reservations/{id}/pdf": {
+      "get": {
+        "summary": "Download real PDF voucher",
+        "tags": [
+          "reservations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/me/itinerary": {
+      "get": {
+        "summary": "Traveler itinerary",
+        "tags": [
+          "me"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/me/wishlist": {
+      "get": {
+        "summary": "Persisted wishlist",
+        "tags": [
+          "me"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/me/wishlist/{propertyId}": {
+      "put": {
+        "summary": "Save/remove wishlist entry",
+        "tags": [
+          "me"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wishlist"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/notifications": {
+      "get": {
+        "summary": "In-app notification center",
+        "tags": [
+          "me"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/me/notifications/{id}": {
+      "patch": {
+        "summary": "Mark owned notification read",
+        "tags": [
+          "me"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/manager/properties": {
+      "get": {
+        "summary": "Owned property portfolio",
+        "tags": [
+          "manager"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/properties/{propertyId}/inventory": {
+      "get": {
+        "summary": "Owned inventory calendar",
+        "tags": [
+          "manager"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Update safe inventory capacity",
+        "tags": [
+          "manager"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Inventory"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/support/reservations": {
+      "get": {
+        "summary": "Support booking search",
+        "tags": [
+          "support"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/support/extend-hold": {
+      "post": {
+        "summary": "Extend active hold only",
+        "tags": [
+          "support"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Extend"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/support/force-refund": {
+      "post": {
+        "summary": "Bounded audited refund override",
+        "tags": [
+          "support"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Refund"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics": {
+      "get": {
+        "summary": "Actual platform metrics",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "summary": "Audit events",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reconciliation": {
+      "get": {
+        "summary": "Sandbox payment reconciliation",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/reports/bookings.csv": {
+      "get": {
+        "summary": "Role-scoped CSV report",
+        "tags": [
+          "reports"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/api/v1/destinations": {
+      "get": {
+        "summary": "Catalog-derived destination metrics",
+        "tags": [
+          "destinations"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or ownership denied"
+          },
+          "409": {
+            "description": "Inventory/idempotency conflict"
+          },
+          "503": {
+            "description": "Dependency unavailable; no invented success"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "health",
+        "responses": {
+          "200": {
+            "description": "Health/dependency status"
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "ready",
+        "responses": {
+          "200": {
+            "description": "Health/dependency status"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/webhook": {
+      "post": {
+        "summary": "HMAC-SHA256 sandbox callback reconciliation",
+        "description": "Raw JSON must match a settled sandbox transaction. Header is hex HMAC-SHA256 over exact body bytes using private SANDBOX_WEBHOOK_SECRET. Event IDs are idempotent. No real provider is configured.",
+        "parameters": [
+          {
+            "name": "x-sandbox-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reconciled"
+          },
+          "401": {
+            "description": "Invalid signature"
+          },
+          "409": {
+            "description": "Mismatched settlement"
+          }
         }
       }
     }
@@ -134,6 +1745,335 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Register": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 72
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 2
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "fullName"
+        ]
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "Hold": {
+        "type": "object",
+        "properties": {
+          "roomTypeId": {
+            "type": "string"
+          },
+          "checkInDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkOutDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "roomsCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "guestsCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "ratePlanId": {
+            "type": "string"
+          },
+          "promoCode": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "roomTypeId",
+          "checkInDate",
+          "checkOutDate"
+        ]
+      },
+      "Confirm": {
+        "type": "object",
+        "properties": {
+          "holdId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "guestDetails": {
+            "type": "object",
+            "required": [
+              "fullName",
+              "email",
+              "phone"
+            ],
+            "properties": {
+              "fullName": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string",
+                "format": "email"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "specialRequests": {
+                "type": "string"
+              }
+            }
+          },
+          "paymentDetails": {
+            "type": "object",
+            "required": [
+              "cardNumber",
+              "cardExpMonth",
+              "cardExpYear",
+              "cardCvc"
+            ],
+            "properties": {
+              "cardNumber": {
+                "type": "string"
+              },
+              "cardExpMonth": {
+                "type": "string"
+              },
+              "cardExpYear": {
+                "type": "string"
+              },
+              "cardCvc": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "holdId",
+          "guestDetails",
+          "paymentDetails"
+        ]
+      },
+      "Release": {
+        "type": "object",
+        "properties": {
+          "holdId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "holdId"
+        ]
+      },
+      "Cancel": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "Wishlist": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ]
+      },
+      "Promo": {
+        "type": "object",
+        "properties": {
+          "promoCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "promoCode"
+        ]
+      },
+      "Extend": {
+        "type": "object",
+        "properties": {
+          "holdId": {
+            "type": "string"
+          },
+          "extensionMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        },
+        "required": [
+          "holdId",
+          "extensionMinutes"
+        ]
+      },
+      "Refund": {
+        "type": "object",
+        "properties": {
+          "reservationId": {
+            "type": "string"
+          },
+          "refundAmount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3
+          }
+        },
+        "required": [
+          "reservationId",
+          "refundAmount",
+          "reason"
+        ]
+      },
+      "Inventory": {
+        "type": "object",
+        "properties": {
+          "roomTypeId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "totalInventory": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "basePrice": {
+            "type": "number",
+            "minimum": 0.01
+          }
+        },
+        "required": [
+          "roomTypeId",
+          "date",
+          "totalInventory",
+          "basePrice"
+        ]
+      },
+      "Room": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "maxGuests": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bedConfig": {
+            "type": "string"
+          },
+          "roomSizeSqM": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "totalRooms": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "basePricePerNight": {
+            "type": "number",
+            "minimum": 0.01
+          }
+        },
+        "required": [
+          "name",
+          "code",
+          "description",
+          "maxGuests",
+          "bedConfig",
+          "roomSizeSqM",
+          "totalRooms",
+          "basePricePerNight"
+        ]
+      },
+      "Property": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "city",
+          "country",
+          "street",
+          "latitude",
+          "longitude"
+        ]
       }
     }
   }

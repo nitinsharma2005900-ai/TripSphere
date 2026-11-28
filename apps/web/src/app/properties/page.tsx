@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -30,6 +30,8 @@ function PropertiesContent() {
 
   const [properties, setProperties] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const requestSequence = useRef(0);
 
   // Filter states
   const [destination, setDestination] = useState(destQuery);
@@ -39,11 +41,13 @@ function PropertiesContent() {
   const [sortBy, setSortBy] = useState<string>('recommended');
 
   useEffect(() => {
-    fetchProperties();
-  }, [category, minRating, maxPrice, sortBy]);
+    const timer = setTimeout(fetchProperties,200); return () => clearTimeout(timer);
+  }, [category, minRating, maxPrice, sortBy, destination, searchParams.toString()]);
+  useEffect(() => { setDestination(destQuery); }, [destQuery]);
 
   const fetchProperties = async () => {
-    setLoading(true);
+    const current = ++requestSequence.current;
+    setLoading(true); setError(null);
     try {
       const res = await api.getProperties({
         destination: destination || undefined,
@@ -55,13 +59,13 @@ function PropertiesContent() {
         checkOutDate: searchParams.get('checkOut') || undefined,
         guestsCount: Number(searchParams.get('guests') || 2)
       });
-      if (res?.data) {
+      if (res?.data && current === requestSequence.current) {
         setProperties(res.data);
       }
-    } catch (e) {
-      console.warn('Failed to load properties:', e);
+    } catch (e: any) {
+      if (current === requestSequence.current) setError(e.message || 'Search unavailable. Please retry.');
     } finally {
-      setLoading(false);
+      if (current === requestSequence.current) setLoading(false);
     }
   };
 
@@ -122,6 +126,7 @@ function PropertiesContent() {
         </form>
       </div>
 
+      {error && <p className="text-sm text-rose-800" role="alert">{error} <button className="underline" onClick={fetchProperties}>Retry search</button></p>}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         
         {/* Left Column: Filter Sidebar */}

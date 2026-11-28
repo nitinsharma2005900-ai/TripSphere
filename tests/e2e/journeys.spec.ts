@@ -9,7 +9,7 @@ test('Search, filters, comparison, map, navigation and responsive layout', async
   const errors: string[]=[]; page.on('pageerror',err=>errors.push(err.message));
   await page.goto('/'); await expect(page.getByLabel('Destination')).toBeVisible();
   await page.getByLabel('Destination').fill('Kyoto');
-  await page.locator('form').first().getByRole('button',{type:undefined} as any).last().click();
+  await page.locator('form').first().locator('button[type=submit]').last().click();
   await expect(page).toHaveURL(/\/properties\?/); await expect(page.getByText('Aman Kyoto Sanctuary & Forest Ryokan').first()).toBeVisible();
   await page.getByRole('button',{name:'Alpine Chalets',exact:true}).click(); await expect(page.getByText(/No sanctuaries|No properties|No matches/i).first()).toBeVisible();
   await page.getByRole('button',{name:'Reset',exact:true}).click();
@@ -32,7 +32,11 @@ test('Traveler registers, saves a room, books, downloads PDF and cancels with re
   await page.getByLabel('Password',{exact:true}).fill(`Test-${randomUUID()}!`); await page.getByRole('button',{name:'Complete Registration'}).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/properties/prop-kyoto-zenith'); await expect(page.getByRole('button',{name:'Reserve & Hold for 15 Min'})).toBeEnabled();
-  const favorite=page.getByRole('button',{name:/Save|Wishlist|Favorite/i}).first(); if(await favorite.count()) await favorite.click();
+  await page.getByRole('button',{name:'Save to wishlist',exact:true}).click();
+  await page.getByRole('button',{name:'View Saved Sanctuaries',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'Saved sanctuaries'})).toContainText('Aman Kyoto Sanctuary');
+  await page.keyboard.press('Escape');
+  await page.reload(); await expect(page.getByRole('button',{name:'Remove from wishlist',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Reserve & Hold for 15 Min'}).click(); await expect(page).toHaveURL(/\/checkout\?holdId=/);
   await expect(page.getByText('Reservation Summary',{exact:true})).toBeVisible();
   await page.reload(); await expect(page.getByText('Reservation Summary',{exact:true})).toBeVisible();
@@ -54,6 +58,7 @@ for(const role of ['manager','support','admin']) {
     const password = process.env.TEST_LIVE === 'true' ? createHmac('sha256',process.env.SEED_PASSWORD!).update(roleNames[role]).digest('base64url') : process.env.SEED_PASSWORD!;
     await login(page,`${role}@tripsphere.travel`,password); await page.goto(`/dashboard/${role}`);
     await expect(page.getByRole('main')).not.toContainText('Sign in to view');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
     if(role==='manager') {
       await expect(page.getByRole('heading',{name:'Inventory calendar',exact:true})).toBeVisible();
       await page.getByRole('button',{name:/Edit .* \d{4}-\d{2}-\d{2}/}).first().click(); await expect(page.getByRole('dialog')).toBeVisible();
@@ -61,7 +66,7 @@ for(const role of ['manager','support','admin']) {
       await page.getByRole('button',{name:'Add New Room Type',exact:true}).click(); await expect(page.getByRole('dialog')).toBeVisible(); await page.keyboard.press('Escape');
     }
     if(role==='support') { await page.locator('input').first().fill('TS-'); await page.locator('select').first().selectOption('CANCELLED'); }
-    if(role==='admin') { await page.getByRole('button',{name:/Purge|Release Expired/}).click(); await expect(page.getByText(/Purge complete/)).toBeVisible(); }
+    if(role==='admin') { await expect(page.getByRole('img',{name:'Booking status chart'})).toBeVisible(); await page.getByRole('button',{name:/Purge|Release Expired/}).click(); await expect(page.getByText(/Purge complete/)).toBeVisible(); }
   });
 }
 test('Protected pages and missing records never show a fabricated confirmation', async({page})=>{
